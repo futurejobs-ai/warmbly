@@ -67,6 +67,7 @@ import useAccountStatus from "@/lib/api/hooks/app/analytics/useAccountStatus";
 import useWarmupAnalytics from "@/lib/api/hooks/app/analytics/useWarmupAnalytics";
 import type WarmupAnalytics from "@/lib/api/models/app/analytics/WarmupAnalytics";
 import useUpdateEmail from "@/lib/api/hooks/app/emails/useUpdateEmail";
+import ManualSendLimitField from "@/components/app/emails/ManualSendLimitField";
 import useRemoveEmail from "@/lib/api/hooks/app/emails/useRemoveEmail";
 import useWarmupLifecycle from "@/lib/api/hooks/app/emails/useWarmupLifecycle";
 import useSendHold from "@/lib/api/hooks/app/emails/useSendHold";
@@ -2742,6 +2743,7 @@ function SettingsTab({ form, update, mailbox, onDisconnected }: { form: Inbox; u
 
             <div className="px-5 py-5 space-y-5">
                 <Eyebrow>Sending limits</Eyebrow>
+                <ManualSendLimitField mailboxId={mailbox.id} />
                 <FieldShell label="Maximum cold emails per day" hint="Shared ceiling across all campaigns, not a daily target. Default 50; the Sending tab plans 28–32/day for new mailboxes. Both are configurable, and the lower limit wins.">
                     <NumField value={form.campaign_limit} onChange={(v) => update({ campaign_limit: v })} suffix="emails / day" max={5000} />
                     {form.campaign_limit > 100 && (

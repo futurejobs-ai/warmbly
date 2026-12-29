@@ -317,27 +317,38 @@ func (r *taskRepository) ReserveOutbound(ctx context.Context, in OutboundReserva
 	return nonce, nil
 }
 
-// checkManualSendFairUse holds a manual send to the mailbox's fair-use
-// allowance, decided from its provider, connection age, warmup standing and
-// workspace risk. A reply or forward spends the daily and hourly allowance; a
-// send that starts a conversation also spends the new-conversation one.
-func checkManualSendFairUse(ctx context.Context, tx pgx.Tx, task, mailbox uuid.UUID, n int) error {
+// loadManualSendStanding reads what a mailbox's manual allowance is decided from.
+func loadManualSendStanding(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, mailbox uuid.UUID) (models.ManualSendStanding, error) {
 	var standing models.ManualSendStanding
 	var provider, risk string
 	var connectedSeconds float64
-	err := tx.QueryRow(ctx, `SELECT ea.provider::text, ea.email, GREATEST(0,EXTRACT(EPOCH FROM NOW()-ea.created_at))::float8, o.risk_state,
+	err := q.QueryRow(ctx, `SELECT ea.provider::text, ea.email, GREATEST(0,EXTRACT(EPOCH FROM NOW()-ea.created_at))::float8, o.risk_state, COALESCE(ea.manual_daily_limit,0),
 	 COALESCE((SELECT h.state FROM (
 	   SELECT p.health_state::text AS state FROM warmup_pool_participants p WHERE p.email_account_id=ea.id
 	   UNION ALL SELECT l.health_state FROM warmup_reputation_ledger l WHERE l.organization_id=ea.organization_id AND l.email=lower(btrim(ea.email))
 	 ) h ORDER BY array_position(ARRAY['blocked','quarantined','throttled','watch','healthy'], h.state) NULLS LAST LIMIT 1),'healthy')
 	 FROM email_accounts ea JOIN organizations o ON o.id=ea.organization_id WHERE ea.id=$1`, mailbox).
-		Scan(&provider, &standing.Address, &connectedSeconds, &risk, &standing.Health)
+		Scan(&provider, &standing.Address, &connectedSeconds, &risk, &standing.DailyLimit, &standing.Health)
 	if err != nil {
-		return err
+		return standing, err
 	}
 	standing.Provider = models.InboxProvider(provider)
 	standing.OrgRisk = models.OrgRiskState(risk)
 	standing.ConnectedFor = time.Duration(connectedSeconds * float64(time.Second))
+	return standing, nil
+}
+
+// checkManualSendFairUse holds a manual send to the mailbox's fair-use
+// allowance, decided from its provider, connection age, warmup standing and
+// workspace risk. A reply or forward spends the daily and hourly allowance; a
+// send that starts a conversation also spends the new-conversation one.
+func checkManualSendFairUse(ctx context.Context, tx pgx.Tx, task, mailbox uuid.UUID, n int) error {
+	standing, err := loadManualSendStanding(ctx, tx, mailbox)
+	if err != nil {
+		return err
+	}
 
 	// No email_tasks row (a test send) is treated as starting a conversation.
 	var startsConversation bool

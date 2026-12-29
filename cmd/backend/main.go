@@ -440,6 +440,7 @@ func main() {
 	var contactRepoForHandler repository.ContactRepository
 	var attachmentRepoForHandler repository.AttachmentRepository
 	var uniboxAttachmentRepoForHandler repository.UniboxAttachmentRepository
+	var sendLimitRepoForHandler repository.MailboxSendLimitRepository
 	var emailImageRepoForHandler repository.EmailImageRepository
 	var leadSyncServiceForHandler leadsync.Service
 	var salesforceServiceForHandler *salesforce.Service
@@ -769,6 +770,7 @@ func main() {
 		contactRepostory := repository.NewContactRepostory(primaryDB)
 		attachmentRepoForHandler = repository.NewAttachmentRepository(primaryDB)
 		uniboxAttachmentRepoForHandler = repository.NewUniboxAttachmentRepository(primaryDB)
+		sendLimitRepoForHandler = repository.NewMailboxSendLimitRepository(primaryDB)
 		emailImageRepoForHandler = repository.NewEmailImageRepository(primaryDB)
 		uniboxRepository := repository.NewUniboxRepository(primaryDB)
 		encryptedKeys, err = encryptedkeys.FromEnv(
@@ -3271,6 +3273,7 @@ func main() {
 		OrgRepo:                organizationRepoForHandler,
 		AttachmentRepo:         attachmentRepoForHandler,
 		UniboxAttachmentRepo:   uniboxAttachmentRepoForHandler,
+		SendLimitRepo:          sendLimitRepoForHandler,
 		// Uploads and attachment_ids are refused until UNIBOX_ATTACHMENTS=true.
 		UniboxAttachmentsEnabled: uniboxAttachmentsEnabled(),
 		EmailImageRepo:           emailImageRepoForHandler,

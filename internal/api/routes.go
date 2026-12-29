@@ -683,6 +683,8 @@ func Run(
 				emails.POST("/vendors/:id/import", append(vendorImports, h.ImportMailboxVendorMailboxes)...)
 				emails.GET("/imports", append(vendorImports, h.ListMailboxImports)...)
 				emails.GET("/imports/:id/rows", append(vendorImports, h.ListMailboxImportRows)...)
+				emails.GET("/:id/send-limit", m.RequireAccess(models.PermViewCampaigns, models.APIPermReadEmails), middleware.RequireEmailAccountParam("id"), h.GetEmailSendLimit)
+				emails.PUT("/:id/send-limit", m.RequireAccess(models.PermManageEmails, models.APIPermWriteEmails), middleware.RequireEmailAccountParam("id"), h.UpdateEmailSendLimit)
 				emails.GET("/:id/track", m.RequireAccess(models.PermViewCampaigns, models.APIPermReadEmails), middleware.RequireEmailAccountParam("id"), h.GetEmailTrackingDomain)
 				emails.PATCH("/:id/track", m.RequireAccess(models.PermManageEmails, models.APIPermWriteEmails), middleware.RequireEmailAccountParam("id"), h.UpdateEmailTrackingDomain)
 				emails.PATCH("/:id/direct-tracking", m.RequireAccess(models.PermManageEmails, models.APIPermWriteEmails), middleware.RequireEmailAccountParam("id"), h.UpdateEmailDirectTracking)

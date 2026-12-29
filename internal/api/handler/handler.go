@@ -470,6 +470,8 @@ type Handler struct {
 	AttachmentRepo repository.AttachmentRepository
 	// UniboxAttachmentRepo stores files for unibox replies and agent drafts.
 	UniboxAttachmentRepo repository.UniboxAttachmentRepository
+	// SendLimitRepo holds each mailbox's own daily limit for unibox sends.
+	SendLimitRepo repository.MailboxSendLimitRepository
 	// UniboxAttachmentsEnabled admits new uploads and attachment_ids
 	// (UNIBOX_ATTACHMENTS=true). Off, both answer 503 and nothing is stored;
 	// drafts already holding files still list them.

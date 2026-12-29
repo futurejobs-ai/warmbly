@@ -8,9 +8,9 @@ Upstream guide: [deploy/README.md](deploy/README.md) and https://docs.warmbly.co
 
 ## 1. What differs from stock Warmbly
 
-We are on release `v1.0.1` plus attachments on single emails (upstream PR #1401, not merged).
+We are on release `v1.0.1` plus attachments on single emails (upstream PR #1401, not merged) and a per-mailbox daily send limit.
 
-- `backend` and `consumer` must be built from our branch `rohit/unibox-compose-attachments`.
+- `backend`, `consumer` and `web` must be built from our branch `rohit/unibox-compose-attachments`.
 - All other services use the published `v1.0.1` images.
 - Clone from our fork: https://github.com/futurejobs-ai/warmbly (public).
 
@@ -29,7 +29,7 @@ We are on release `v1.0.1` plus attachments on single emails (upstream PR #1401,
 | `mail-ws.example.com` | live updates | 4000 |
 | `mail-track.example.com` | open and click tracking | 3000 |
 
-## 3. Build and push our two images
+## 3. Build and push our three images
 
 From the branch, on a build machine (set the platform to match the server):
 
@@ -40,6 +40,8 @@ for s in backend consumer; do
   docker build --platform linux/amd64 -f deploy/docker/$s.Dockerfile -t $REG/$s:$TAG .
   docker push $REG/$s:$TAG
 done
+docker build --platform linux/amd64 -t $REG/web:$TAG web
+docker push $REG/web:$TAG
 ```
 
 ## 4. Configure the server
@@ -86,7 +88,7 @@ services:
   portal:   { ports: !override ["127.0.0.1:8095:8095"] }
   tracking: { ports: !override ["127.0.0.1:3000:3000"] }
   realtime: { ports: !override ["127.0.0.1:4000:4000"] }
-  web:      { ports: !override ["127.0.0.1:5173:80"], environment: { WEBSOCKET_URL: "wss://mail-ws.example.com/socket/websocket" } }
+  web:      { image: "<your-registry>/warmbly/web:v1.0.1-fj1", ports: !override ["127.0.0.1:5173:80"], environment: { WEBSOCKET_URL: "wss://mail-ws.example.com/socket/websocket" } }
   admin:    { ports: !override ["127.0.0.1:5174:80"] }
 ```
 
@@ -134,6 +136,10 @@ WARMBLY_SEQUENCE_ENABLED=true                  # false sends sequences the old w
 
 Then send one sequence email to your own address, with a PDF, and reply to it.
 
+## Daily send limit
+
+Set it per mailbox in the dashboard: **Mailboxes → (a mailbox) → Settings → Sending limits**, or `GET`/`PUT /v1/emails/{id}/send-limit`. Empty means the default. New (under 14 days) or unhealthy mailboxes get less than the number entered. The maximum is 500 for `gmail.com`, 300 for personal Outlook and 2000 otherwise.
+
 ## 7. Backups and upgrades
 
 ```bash
@@ -143,7 +149,7 @@ docker compose cp backend:/data/blobs/warmbly.tar.gz ./backups/
 
 Run it daily and copy the file off the server.
 
-To upgrade: back up, merge the new upstream release into our branch, rebuild both images, change the tags, `docker compose up -d --no-build`. Our migration is numbered `000482`; if upstream uses the same number, renumber ours and test on a copy of the database first.
+To upgrade: back up, merge the new upstream release into our branch, rebuild the three images, change the tags, `docker compose up -d --no-build`. Our migrations are numbered `000482` and `000483`; if upstream uses the same numbers, renumber ours and test on a copy of the database first.
 
 ## 8. Known gaps before production
 

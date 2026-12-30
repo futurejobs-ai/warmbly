@@ -122,7 +122,8 @@ In the Warmbly dashboard:
 
 1. Connect mailboxes (Gmail with an app password, or SMTP + IMAP; OAuth needs `BOX_GOOGLE_*` / `BOX_OUTLOOK_*` in `.env`).
 2. Create an API key that can send, upload attachments, reply, and read mailboxes and the inbox.
-3. Add a webhook to `https://<our-api>/api/v1/webhooks/warmbly/events` for `inbox.reply_received` and `deliverability.bounce`.
+3. Add a webhook to `https://<our-api>/api/v1/webhooks/warmbly/events` for `inbox.reply_received`, `deliverability.bounce`, `inbox.email_opened` and `inbox.email_clicked`.
+4. For opens and clicks, turn on direct-mail tracking in each sending mailbox's **Settings** tab. The tracking domain must be public.
 
 In our backend's environment:
 

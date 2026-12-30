@@ -20,6 +20,7 @@ var emitCalls = map[string]bool{
 	"emitMailboxEvent":         true,
 	"enqueueArchiveDeliveries": true,
 	"announce":                 true,
+	"emitDirectWebhook":        true,
 }
 
 // TestCatalogEventsAreEmitted holds the catalog to the code: every event a

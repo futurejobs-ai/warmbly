@@ -31,6 +31,12 @@ const (
 
 	// The workspace's plan bounds its unibox sends across every mailbox:
 	// twice the plan's daily email limit, never under the floor.
+	// What the provider itself accepts in a day; a mailbox's own limit stops here.
+	ManualSendMaxWorkspace  = 2000
+	ManualSendMaxConsumerG  = 500
+	ManualSendMaxConsumerMS = 300
+	ManualSendMaxSMTP       = 2000
+
 	ManualSendPlanMultiple   = 2
 	ManualSendWorkspaceFloor = 100
 )
@@ -49,6 +55,8 @@ type ManualSendStanding struct {
 	OrgRisk      OrgRiskState
 	// Health is the mailbox's worst warmup standing, pool row or address ledger.
 	Health string
+	// DailyLimit is the operator's own limit for this mailbox; 0 means none.
+	DailyLimit int
 }
 
 // ManualSendAllowance is one mailbox's fair-use bounds, in recipient
@@ -60,8 +68,9 @@ type ManualSendAllowance struct {
 	PerMessage       int
 }
 
-// ManualSendAllowanceFor decides a mailbox's allowance. Every factor only
-// lowers the provider base, and none takes it below the floors.
+// ManualSendAllowanceFor decides a mailbox's allowance. It starts from the
+// mailbox's own limit when set, otherwise the provider base. Every factor only
+// lowers it. With its own limit, all of it may start new conversations.
 func ManualSendAllowanceFor(s ManualSendStanding) ManualSendAllowance {
 	if s.OrgRisk.BlocksSending() {
 		return ManualSendAllowance{}
@@ -79,14 +88,55 @@ func ManualSendAllowanceFor(s ManualSendStanding) ManualSendAllowance {
 	case days < manualSendYoungMailboxDays:
 		factor *= 0.5
 	}
-	daily := max(ManualSendDailyFloor, int(math.Round(float64(manualSendDailyBase(s.Provider, s.Address))*factor)))
-	hourly := max(ManualSendHourlyFloor, daily/manualSendHourlyDivisor)
+	base, floor := manualSendDailyBase(s.Provider, s.Address), ManualSendDailyFloor
+	custom := s.DailyLimit > 0
+	if custom {
+		base = min(s.DailyLimit, ManualSendProviderMax(s.Provider, s.Address))
+		floor = min(floor, base)
+	}
+	daily := max(floor, int(math.Round(float64(base)*factor)))
+	hourly := min(daily, max(ManualSendHourlyFloor, daily/manualSendHourlyDivisor))
+	newConversations := max(ManualSendNewConvFloor, daily/manualSendNewConvDivisor)
+	if custom {
+		newConversations = daily
+	}
 	return ManualSendAllowance{
 		Daily:            daily,
 		Hourly:           hourly,
-		NewConversations: max(ManualSendNewConvFloor, daily/manualSendNewConvDivisor),
+		NewConversations: newConversations,
 		PerMessage:       min(ManualSendPerMessageMax, hourly),
 	}
+}
+
+// ManualSendProviderMax is the highest daily limit a mailbox can be given. A
+// consumer address keeps its provider's cap however it is connected, so a
+// gmail.com mailbox on an app password (SMTP) still stops at Gmail's.
+func ManualSendProviderMax(provider InboxProvider, address string) int {
+	domain := strings.ToLower(address[strings.LastIndexByte(address, '@')+1:])
+	switch {
+	case manualSendConsumerGoogle[domain]:
+		return ManualSendMaxConsumerG
+	case manualSendConsumerMicrosoft[domain]:
+		return ManualSendMaxConsumerMS
+	case provider == InboxProviderGoogle || provider == InboxProviderOutlook:
+		return ManualSendMaxWorkspace
+	default:
+		return ManualSendMaxSMTP
+	}
+}
+
+// MailboxSendLimit is a mailbox's own daily limit and what it allows today.
+type MailboxSendLimit struct {
+	DailyLimit *int `json:"daily_limit"`
+	Max        int  `json:"max"`
+	// Today and TodayNew apply now, after age and health reductions.
+	Today    int `json:"today"`
+	TodayNew int `json:"today_new_conversations"`
+}
+
+// UpdateMailboxSendLimit sets the limit; null restores the default.
+type UpdateMailboxSendLimit struct {
+	DailyLimit *int `json:"daily_limit"`
 }
 
 func manualSendDailyBase(provider InboxProvider, address string) int {

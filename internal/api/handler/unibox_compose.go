@@ -146,6 +146,8 @@ type UniboxComposeRequest struct {
 	BodyPlain   string     `json:"body_plain"`
 	SendMode    string     `json:"send_mode"`
 	ScheduledAt *time.Time `json:"scheduled_at,omitempty"`
+	// AttachmentIDs are files uploaded with POST /unibox/attachments.
+	AttachmentIDs []uuid.UUID `json:"attachment_ids"`
 }
 
 // UniboxCompose sends a brand-new outbound email (not a reply), with
@@ -166,6 +168,11 @@ func (h *Handler) UniboxCompose(c *gin.Context) {
 	var req UniboxComposeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		errx.Handle(c, errx.InvalidBody(err))
+		return
+	}
+
+	if len(req.AttachmentIDs) > 0 && h.uniboxAttachmentLookup() == nil {
+		errx.Handle(c, emailsend.ErrAttachmentsUnavailable())
 		return
 	}
 
@@ -210,6 +217,8 @@ func (h *Handler) UniboxCompose(c *gin.Context) {
 		BodyPlain:   req.BodyPlain,
 		SendMode:    req.SendMode,
 		ScheduledAt: req.ScheduledAt,
+
+		AttachmentIDs: req.AttachmentIDs,
 	}
 	if sendReq.SendMode == "" {
 		sendReq.SendMode = "instant"

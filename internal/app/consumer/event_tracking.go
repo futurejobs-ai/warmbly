@@ -885,6 +885,9 @@ func (tc *TrackingConsumer) handleDirectTrackingEvent(ctx context.Context, taskI
 		if changed {
 			log.Debug().Str("task_id", taskID.String()).Bool("machine", machine).Str("reason", reason).Msg("direct-mail open")
 			tc.publishDirectTrackingEvent(ctx, task, pubsub.EventDirectEmailOpened, machine, at)
+			if !machine {
+				tc.emitDirectWebhook(ctx, task, models.WebhookEventInboxEmailOpened, event.OriginalURL)
+			}
 		}
 	case events.EventTypeEmailClicked:
 		kind := windows.ClickWindow()
@@ -898,9 +901,29 @@ func (tc *TrackingConsumer) handleDirectTrackingEvent(ctx context.Context, taskI
 			log.Warn().Err(err).Str("task_id", taskID.String()).Msg("failed to record direct-mail click")
 		} else if first {
 			tc.publishDirectTrackingEvent(ctx, task, pubsub.EventDirectEmailClicked, false, at)
+			tc.emitDirectWebhook(ctx, task, models.WebhookEventInboxEmailClicked, event.OriginalURL)
 		}
 	}
 	return nil
+}
+
+// emitDirectWebhook names the send by task id, the id the compose call returned.
+func (tc *TrackingConsumer) emitDirectWebhook(ctx context.Context, task *repository.Task, eventType models.WebhookEventType, url *string) {
+	if tc.advancedService == nil || tc.emailRepo == nil {
+		return
+	}
+	account, xerr := tc.emailRepo.GetByID(ctx, task.EmailAccountID)
+	if xerr != nil || account == nil || account.OrganizationID == nil {
+		return
+	}
+	data := map[string]any{
+		"task_id":          task.ID.String(),
+		"email_account_id": account.ID.String(),
+	}
+	if eventType == models.WebhookEventInboxEmailClicked && url != nil {
+		data["url"] = *url
+	}
+	tc.advancedService.EmitCampaignEvent(ctx, *account.OrganizationID, eventType, data)
 }
 
 func (tc *TrackingConsumer) publishDirectTrackingEvent(ctx context.Context, task *repository.Task, eventType pubsub.EventType, machine bool, at time.Time) {

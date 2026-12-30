@@ -64,6 +64,8 @@ const (
 	WebhookEventInboxEmailUpdated  WebhookEventType = "inbox.email_updated"
 	WebhookEventInboxEmailDeleted  WebhookEventType = "inbox.email_deleted"
 	WebhookEventInboxReplyReceived WebhookEventType = "inbox.reply_received"
+	WebhookEventInboxEmailOpened   WebhookEventType = "inbox.email_opened"
+	WebhookEventInboxEmailClicked  WebhookEventType = "inbox.email_clicked"
 	WebhookEventThreadArchived     WebhookEventType = "thread.archived"
 
 	// --- Email account (mailbox) lifecycle & health ---
@@ -162,6 +164,8 @@ var AllWebhookEventTypes = []WebhookEventType{
 	WebhookEventInboxEmailUpdated,
 	WebhookEventInboxEmailDeleted,
 	WebhookEventInboxReplyReceived,
+	WebhookEventInboxEmailOpened,
+	WebhookEventInboxEmailClicked,
 	WebhookEventThreadArchived,
 	WebhookEventEmailAccountDisconnected,
 	WebhookEventEmailAccountError,
@@ -223,6 +227,8 @@ var firehoseEvents = map[WebhookEventType]bool{
 	WebhookEventCampaignEmailClicked:   true,
 	WebhookEventWarmupEmailSent:        true,
 	WebhookEventInboxEmailReceived:     true,
+	WebhookEventInboxEmailOpened:       true,
+	WebhookEventInboxEmailClicked:      true,
 	WebhookEventInboxEmailUpdated:      true,
 	WebhookEventInboxEmailDeleted:      true,
 	WebhookEventAutomationRun:          true,
@@ -317,6 +323,8 @@ func buildWebhookEventCatalog() []WebhookEventDescriptor {
 		{WebhookEventInboxEmailReceived, WebhookCatInbox, "A new email arrived in a connected mailbox."},
 		{WebhookEventInboxEmailUpdated, WebhookCatInbox, "Deprecated, never delivered: per-message inbox changes are not sent as webhooks."},
 		{WebhookEventInboxEmailDeleted, WebhookCatInbox, "Deprecated, never delivered: per-message inbox changes are not sent as webhooks."},
+		{WebhookEventInboxEmailOpened, WebhookCatInbox, "A tracked email sent from the inbox or API was opened for the first time."},
+		{WebhookEventInboxEmailClicked, WebhookCatInbox, "A link in a tracked email sent from the inbox or API was clicked for the first time."},
 		{WebhookEventThreadArchived, WebhookCatInbox, "A conversation was archived in Unibox or a connected mailbox."},
 		{WebhookEventInboxReplyReceived, WebhookCatInbox, "A person (not an auto-reply) answered a campaign email or an email sent from the inbox."},
 		{WebhookEventEmailAccountConnected, WebhookCatEmailAccount, "A mailbox was connected."},

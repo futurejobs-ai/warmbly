@@ -131,7 +131,7 @@ WARMBLY_API_URL=https://mail-api.example.com   # no /v1
 WARMBLY_API_KEY=
 WARMBLY_WEBHOOK_SECRET=                        # shown when the webhook is created
 WARMBLY_SEQUENCE_ENABLED=true                  # false sends sequences the old way again
-# WARMBLY_SEND_MODE=instant                    # leave unset for smart scheduling
+WARMBLY_SEND_MODE=instant                       # sends after about 30 s; remove for smart scheduling
 ```
 
 Then send one sequence email to your own address, with a PDF, and reply to it.
@@ -153,8 +153,4 @@ To upgrade: back up, merge the new upstream release into our branch, rebuild the
 
 ## 8. Known gaps before production
 
-- Follow-ups sent by a sequence start a new email thread. Manual replies do thread.
-- A queued (smart) email is not cancelled when the candidate replies or the sequence is paused.
 - If Warmbly refuses a send at send time (daily limit), our app is not told.
-- Automatic mailbox choice for single emails does not balance load.
-- Bounce handling has not been tested.

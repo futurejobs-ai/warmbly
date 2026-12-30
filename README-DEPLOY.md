@@ -131,7 +131,7 @@ In our backend's environment:
 WARMBLY_API_URL=https://mail-api.example.com   # no /v1
 WARMBLY_API_KEY=
 WARMBLY_WEBHOOK_SECRET=                        # shown when the webhook is created
-WARMBLY_SEQUENCE_ENABLED=true                  # false sends sequences the old way again
+WARMBLY_OUTREACH_ENABLED=true                  # false sends sequences and workflows the old way again
 WARMBLY_SEND_MODE=instant                       # sends after about 30 s; remove for smart scheduling
 ```
 
